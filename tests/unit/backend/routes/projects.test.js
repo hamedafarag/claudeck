@@ -8,12 +8,14 @@ const mockReadFile = vi.fn();
 const mockReaddir = vi.fn();
 const mockStat = vi.fn();
 const mockWriteFile = vi.fn();
+const mockMkdir = vi.fn();
 
 vi.mock("fs/promises", () => ({
   readFile: (...args) => mockReadFile(...args),
   readdir: (...args) => mockReaddir(...args),
   stat: (...args) => mockStat(...args),
   writeFile: (...args) => mockWriteFile(...args),
+  mkdir: (...args) => mockMkdir(...args),
 }));
 
 vi.mock("../../../../server/paths.js", () => ({
@@ -46,6 +48,7 @@ describe("projects routes", () => {
     vi.clearAllMocks();
     app = buildApp();
     mockWriteFile.mockResolvedValue(undefined);
+    mockMkdir.mockResolvedValue(undefined);
   });
 
   // ── GET / (list projects) ───────────────────────────────────────────────
@@ -627,6 +630,128 @@ describe("projects routes", () => {
 
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("name and path are required");
+    });
+  });
+
+  // ── POST /create-folder (create a new directory on disk) ───────────────
+  describe("POST /projects/create-folder", () => {
+    it("creates a folder inside the parent and returns the resolved path", async () => {
+      mockStat.mockResolvedValue({ isDirectory: () => true });
+
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+        name: "new-project",
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.ok).toBe(true);
+      expect(res.body.path).toBe("/home/user/new-project");
+      expect(mockMkdir).toHaveBeenCalledWith("/home/user/new-project");
+    });
+
+    it("trims whitespace around the name", async () => {
+      mockStat.mockResolvedValue({ isDirectory: () => true });
+
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+        name: "  spaced  ",
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.path).toBe("/home/user/spaced");
+    });
+
+    it("returns 400 when parent is missing", async () => {
+      const res = await request(app).post("/projects/create-folder").send({
+        name: "foo",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("parent and name are required");
+    });
+
+    it("returns 400 when name is missing", async () => {
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("parent and name are required");
+    });
+
+    it("returns 400 when name is whitespace-only", async () => {
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+        name: "   ",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Folder name cannot be empty");
+    });
+
+    it("returns 400 when name contains a path separator", async () => {
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+        name: "foo/bar",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Folder name contains invalid characters");
+      expect(mockMkdir).not.toHaveBeenCalled();
+    });
+
+    it("returns 400 when name is '..'", async () => {
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+        name: "..",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Folder name contains invalid characters");
+      expect(mockMkdir).not.toHaveBeenCalled();
+    });
+
+    it("returns 400 when parent is not a directory", async () => {
+      mockStat.mockResolvedValue({ isDirectory: () => false });
+
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user/file.txt",
+        name: "foo",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Parent is not a directory");
+    });
+
+    it("returns 409 when the folder already exists", async () => {
+      mockStat.mockResolvedValue({ isDirectory: () => true });
+      const err = Object.assign(new Error("EEXIST"), { code: "EEXIST" });
+      mockMkdir.mockRejectedValue(err);
+
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+        name: "existing",
+      });
+      expect(res.status).toBe(409);
+      expect(res.body.error).toContain("already exists");
+    });
+
+    it("returns 403 on EACCES / EPERM from mkdir", async () => {
+      mockStat.mockResolvedValue({ isDirectory: () => true });
+      const err = Object.assign(new Error("EACCES"), { code: "EACCES" });
+      mockMkdir.mockRejectedValue(err);
+
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/root",
+        name: "locked",
+      });
+      expect(res.status).toBe(403);
+      expect(res.body.error).toBe("Permission denied");
+    });
+
+    it("returns 500 when stat throws for an unrelated reason", async () => {
+      mockStat.mockRejectedValue(new Error("ENOENT"));
+
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/nonexistent",
+        name: "foo",
+      });
+      expect(res.status).toBe(500);
+      expect(res.body.error).toContain("ENOENT");
     });
   });
 });

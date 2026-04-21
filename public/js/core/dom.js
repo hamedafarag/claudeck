@@ -300,5 +300,15 @@ export const $ = {
   addProjectConfirm: document.getElementById("add-project-confirm"),
   folderBreadcrumb: document.getElementById("folder-breadcrumb"),
   folderList: document.getElementById("folder-list"),
+  folderPathInput: document.getElementById("folder-path-input"),
+  folderPathGo: document.getElementById("folder-path-go"),
+  folderRecents: document.getElementById("folder-recents"),
+  folderNewToggle: document.getElementById("folder-new-toggle"),
+  folderNewToggleRow: document.getElementById("folder-new-toggle-row"),
+  folderNewRow: document.getElementById("folder-new-row"),
+  folderNewName: document.getElementById("folder-new-name"),
+  folderNewCreate: document.getElementById("folder-new-create"),
+  folderNewCancel: document.getElementById("folder-new-cancel"),
+  addProjectMessage: document.getElementById("add-project-message"),
 
 };

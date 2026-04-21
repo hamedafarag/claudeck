@@ -310,6 +310,21 @@ export async function addProject(name, path) {
   return res.json();
 }
 
+export async function createFolder(parent, name) {
+  const res = await fetch("/api/projects/create-folder", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ parent, name }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(body.error || "Failed to create folder");
+    err.status = res.status;
+    throw err;
+  }
+  return body;
+}
+
 export async function deleteProject(path) {
   const res = await fetch("/api/projects", {
     method: "DELETE",

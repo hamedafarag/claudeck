@@ -38,6 +38,40 @@ describe("claudeck-add-project", () => {
     expect(document.getElementById("add-project-confirm")).not.toBeNull();
   });
 
+  it("has a typed path input and Go button", () => {
+    expect(document.getElementById("folder-path-input")).not.toBeNull();
+    expect(document.getElementById("folder-path-go")).not.toBeNull();
+  });
+
+  it("has a recents container (hidden by default)", () => {
+    const el = document.getElementById("folder-recents");
+    expect(el).not.toBeNull();
+    expect(el.classList.contains("hidden")).toBe(true);
+  });
+
+  it("has a new-folder toggle that starts visible", () => {
+    const toggle = document.getElementById("folder-new-toggle");
+    const toggleRow = document.getElementById("folder-new-toggle-row");
+    expect(toggle).not.toBeNull();
+    expect(toggleRow).not.toBeNull();
+    expect(toggleRow.classList.contains("hidden")).toBe(false);
+  });
+
+  it("has a new-folder row that starts hidden", () => {
+    const row = document.getElementById("folder-new-row");
+    expect(row).not.toBeNull();
+    expect(row.classList.contains("hidden")).toBe(true);
+    expect(document.getElementById("folder-new-name")).not.toBeNull();
+    expect(document.getElementById("folder-new-create")).not.toBeNull();
+    expect(document.getElementById("folder-new-cancel")).not.toBeNull();
+  });
+
+  it("has an inline message area that starts hidden", () => {
+    const msg = document.getElementById("add-project-message");
+    expect(msg).not.toBeNull();
+    expect(msg.classList.contains("hidden")).toBe(true);
+  });
+
   it("close button hides the modal", () => {
     const overlay = document.getElementById("add-project-modal");
     const closeBtn = document.getElementById("add-project-close");

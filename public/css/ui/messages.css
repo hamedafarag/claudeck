@@ -80,6 +80,7 @@
   width: 100%;
   max-width: calc(var(--chat-max-w) + 48px);
   padding: 0 24px;
+  margin-bottom: 32px;
   animation: welcomeFadeIn 0.5s ease-out;
 }
 

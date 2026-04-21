@@ -304,6 +304,7 @@ Migrations run automatically on startup (ADD COLUMN with try/catch).
 | ------ | ----------------------------- | -------------------------------------------- |
 | GET    | /api/projects                 | List projects from folders.json              |
 | POST   | /api/projects                 | Add new project (name + path, validates dir exists, 409 on duplicate) |
+| POST   | /api/projects/create-folder   | Create a new directory on disk (`parent` + `name`, 409 if exists, 403 on EACCES/EPERM) |
 | DELETE | /api/projects                 | Remove project by path (entry only, not files)|
 | GET    | /api/projects/browse          | Browse server directories (defaults to $HOME, skips hidden dirs) |
 | PUT    | /api/projects/system-prompt   | Save per-project system prompt               |
@@ -559,11 +560,16 @@ The default landing view before selecting a project:
 - Clickable breadcrumb path segments for quick navigation up
 - Directory list with parent directory (..) navigation
 - Hidden directories (`.git`, `.cache`, etc.) are excluded from listing
+- Typed path input — jump to an absolute path or `~/subdir` via Enter or the Go button; `~` expansion resolved client-side against `GET /api/projects/browse`
+- Recents — the last 5 browsed paths are stored in `localStorage` (`claudeck-folder-recents`) and rendered as chips for one-click navigation
+- Create folder inline — `+ New folder here` row calls `POST /api/projects/create-folder`, auto-descends into the new directory on success, maps EEXIST → 409 with "Open it" action, EACCES/EPERM → 403
+- Folder-name validation — client and server both reject empty, `.`, `..`, or names containing `/` / `\`
 - Project name auto-populated from the selected folder's basename
-- Duplicate path detection (client + server side, 409 response)
-- Path validation — server verifies the directory exists via `stat()`
-- New project immediately appears in the dropdown and is auto-selected
-- Security: resolved paths validated, no traversal beyond filesystem root
+- Duplicate path detection — inline message with a "Switch to it" action that selects the existing project instead of blocking
+- Inline error / success messages replace `alert()` for all modal feedback
+- Path validation — server verifies the directory exists via `stat()` before adding
+- New project immediately appears in the dropdown, is auto-selected, and is pushed to recents
+- Security: resolved paths validated, no traversal beyond filesystem root; mkdir target re-validated with `dirname()` after resolve to defeat crafted names
 
 ### 5. Tool Execution Indicators
 - Spinning loader on tool indicators while executing (e.g. Bash, Read, Grep)
