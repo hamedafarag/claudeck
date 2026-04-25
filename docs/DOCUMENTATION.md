@@ -548,6 +548,7 @@ The default landing view before selecting a project:
 - State sync on reconnect — background sessions reconciled, streaming panes reset, messages reloaded from DB, session broadcast room re-joined
 - **Centered welcome state** — empty chat opens with a centered welcome layout (`.welcome-center`); the chatbox animates to the bottom on first send via the `welcome-exit` transition.
 - **Editorial chat rendering** — refreshed typography, spacing, and inline-element styling for assistant responses; markdown renderer fixes for code blocks, inline code, and list rendering edge cases.
+- **Stick-to-bottom scroll** — auto-scroll only fires when the user is already near the bottom. If they've scrolled up to read older messages, new streaming content does not yank them back; instead a "↓ New messages" pill (`claudeck-jump-to-latest`) appears and one click jumps to the latest. User-sent messages and session loads always force-scroll. Per-pane state (`pane.followBottom`, `pane.hasNewBelow`) is tracked via a scroll listener wired in `parallel.js`.
 
 ### 3. Per-Project System Prompts
 - Custom instructions per project (stored in folders.json)

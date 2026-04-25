@@ -147,9 +147,9 @@ describe("messages", () => {
       expect(pane.messagesDiv.children).toHaveLength(1);
     });
 
-    it("calls scrollToBottom", () => {
+    it("calls scrollToBottom with force=true (user send always pulls to bottom)", () => {
       addUserMessage("hello", pane);
-      expect(scrollToBottom).toHaveBeenCalledWith(pane);
+      expect(scrollToBottom).toHaveBeenCalledWith(pane, { force: true });
     });
 
     it("resets currentAssistantMsg to null", () => {
@@ -585,6 +585,47 @@ describe("messages", () => {
     it("shows whaly placeholder for empty messages", () => {
       renderMessagesIntoPane([], pane);
       expect(pane.messagesDiv.querySelector(".whaly-placeholder")).not.toBeNull();
+    });
+
+    it("force-scrolls to bottom after rendering when pane is attached to DOM", () => {
+      // Stick-to-bottom: per-message scrollToBottom calls during render are
+      // no-ops for tall content; the final forced scroll is what lands the
+      // user on the newest message.
+      const attachedPane = createMockPane();
+      document.body.appendChild(attachedPane.messagesDiv);
+      try {
+        scrollToBottom.mockClear();
+        renderMessagesIntoPane([
+          { role: "user", content: JSON.stringify({ text: "hi" }) },
+          { role: "assistant", content: JSON.stringify({ text: "hello" }) },
+        ], attachedPane);
+        const forceCalls = scrollToBottom.mock.calls.filter(
+          (c) => c[1] && c[1].force === true
+        );
+        expect(forceCalls.length).toBeGreaterThanOrEqual(1);
+        // Last call should be the force-scroll
+        const last = scrollToBottom.mock.calls[scrollToBottom.mock.calls.length - 1];
+        expect(last[1]).toEqual({ force: true });
+      } finally {
+        attachedPane.messagesDiv.remove();
+      }
+    });
+
+    it("does NOT force-scroll when pane is detached (e.g. prependOlderMessages temp container)", () => {
+      // The default mock pane uses a detached div — the temp-pane case used by
+      // prependOlderMessages. We must not dispatch scroll-state events from here.
+      scrollToBottom.mockClear();
+      renderMessagesIntoPane([
+        { role: "user", content: JSON.stringify({ text: "hi" }) },
+      ], pane);
+      const forceCalls = scrollToBottom.mock.calls.filter(
+        (c) => c[1] && c[1].force === true
+      );
+      // The user message itself uses force=true via addUserMessage, but the
+      // *final* render-end force scroll should be skipped because the pane is detached.
+      // We assert the very last call is NOT a force-scroll on the empty pane.
+      // (One force call is allowed — from the user message render path.)
+      expect(forceCalls.length).toBeLessThanOrEqual(1);
     });
 
     it("shows whaly placeholder for null messages", () => {

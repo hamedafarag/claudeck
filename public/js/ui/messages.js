@@ -141,7 +141,8 @@ export function addUserMessage(text, pane, images = [], filePaths = []) {
   }
 
   pane.messagesDiv.appendChild(div);
-  scrollToBottom(pane);
+  // User pressed send — always pull them to the bottom regardless of scroll position.
+  scrollToBottom(pane, { force: true });
 }
 
 function renderChatImages(images, container) {
@@ -518,6 +519,15 @@ export function renderMessagesIntoPane(messages, pane) {
   highlightCodeBlocks(pane.messagesDiv);
   addCopyButtons(pane.messagesDiv);
   renderMermaidBlocks(pane.messagesDiv);
+  // Loading a saved session: jump to the latest message and re-engage follow mode.
+  // Per-message scrollToBottom calls during the render loop are no-ops because
+  // scrollTop=0 + a tall scrollHeight fails the near-bottom check; the final
+  // forced scroll lands the user where they expect (newest message visible).
+  // Skip when rendering into a detached temp container (e.g. prependOlderMessages),
+  // which only uses this function for DOM rendering and manages scroll itself.
+  if (pane.messagesDiv && pane.messagesDiv.isConnected) {
+    scrollToBottom(pane, { force: true });
+  }
 }
 
 function addForkButton(msgEl, messageId) {

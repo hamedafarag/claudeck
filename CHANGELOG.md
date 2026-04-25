@@ -16,6 +16,9 @@ All notable changes to Claudeck are documented in this file.
 - **Linear plugin moved to marketplace** — Linear is no longer shipped as a built-in plugin; it lives in the community marketplace alongside the other migrated plugins. Two built-in plugins remain: Claude Editor and Repos.
 - **Inline messages replace `alert()`** — Errors and success notices in the Add Project modal now render inline instead of blocking alerts. Adding a duplicate path shows a "Switch to it" action that selects the existing project instead of silently blocking the add.
 
+### Fixed
+- **Stick-to-bottom scroll** — When the user scrolled up to read older messages while the assistant was streaming, every new chunk forced the viewport back to the bottom. `scrollToBottom` now only auto-scrolls when the user is already within 100px of the bottom (`pane.followBottom`); otherwise the new content sets `pane.hasNewBelow` and a "↓ New messages" pill (`claudeck-jump-to-latest`) surfaces. Clicking the pill force-scrolls and re-engages follow mode. User-sent messages and session loads always force-scroll so the user lands on the latest content.
+
 ## [1.4.1] — 2026-04-05
 
 ### Added

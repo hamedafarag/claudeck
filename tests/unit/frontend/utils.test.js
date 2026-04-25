@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
-import { describe, it, expect } from "vitest";
-import { escapeHtml, slugify, getToolDetail } from "../../../public/js/core/utils.js";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  escapeHtml,
+  slugify,
+  getToolDetail,
+  scrollToBottom,
+  isNearBottom,
+  NEAR_BOTTOM_THRESHOLD,
+} from "../../../public/js/core/utils.js";
 
 describe("utils", () => {
   describe("escapeHtml", () => {
@@ -151,6 +158,107 @@ describe("utils", () => {
         pattern: "foo",
       });
       expect(result).toBe("grep foo");
+    });
+  });
+
+  // ── scroll helpers (stick-to-bottom) ────────────────────────────────────
+
+  describe("isNearBottom", () => {
+    it("returns true when scrollTop reaches the bottom", () => {
+      const el = { scrollHeight: 1000, scrollTop: 600, clientHeight: 400 };
+      expect(isNearBottom(el)).toBe(true);
+    });
+
+    it("returns true when within the threshold", () => {
+      const el = { scrollHeight: 1000, scrollTop: 550, clientHeight: 400 };
+      expect(isNearBottom(el)).toBe(true);
+    });
+
+    it("returns false when scrolled up beyond the threshold", () => {
+      const el = { scrollHeight: 1000, scrollTop: 100, clientHeight: 400 };
+      expect(isNearBottom(el)).toBe(false);
+    });
+
+    it("returns true for null element (defensive default)", () => {
+      expect(isNearBottom(null)).toBe(true);
+    });
+
+    it("uses NEAR_BOTTOM_THRESHOLD constant (100)", () => {
+      expect(NEAR_BOTTOM_THRESHOLD).toBe(100);
+    });
+  });
+
+  describe("scrollToBottom", () => {
+    let pane;
+    let events;
+    let listener;
+
+    beforeEach(() => {
+      events = [];
+      listener = (e) => events.push(e.detail);
+      window.addEventListener("claudeck:scroll-state", listener);
+      pane = {
+        chatId: null,
+        followBottom: true,
+        hasNewBelow: false,
+        messagesDiv: {
+          scrollHeight: 1000,
+          clientHeight: 400,
+          scrollTop: 600, // at bottom
+        },
+      };
+    });
+
+    afterEach(() => {
+      window.removeEventListener("claudeck:scroll-state", listener);
+    });
+
+    it("scrolls to bottom when user is already near bottom", () => {
+      scrollToBottom(pane);
+      expect(pane.messagesDiv.scrollTop).toBe(1000);
+      expect(pane.followBottom).toBe(true);
+      expect(pane.hasNewBelow).toBe(false);
+    });
+
+    it("does NOT scroll when user has scrolled up", () => {
+      pane.messagesDiv.scrollTop = 100;
+      pane.followBottom = false;
+      scrollToBottom(pane);
+      expect(pane.messagesDiv.scrollTop).toBe(100); // unchanged
+      expect(pane.hasNewBelow).toBe(true);
+    });
+
+    it("force=true scrolls regardless of position and clears hasNewBelow", () => {
+      pane.messagesDiv.scrollTop = 100;
+      pane.followBottom = false;
+      pane.hasNewBelow = true;
+      scrollToBottom(pane, { force: true });
+      expect(pane.messagesDiv.scrollTop).toBe(1000);
+      expect(pane.followBottom).toBe(true);
+      expect(pane.hasNewBelow).toBe(false);
+    });
+
+    it("emits claudeck:scroll-state event with hasNewBelow=true when scrolled up", () => {
+      pane.messagesDiv.scrollTop = 100;
+      pane.followBottom = false;
+      scrollToBottom(pane);
+      expect(events.length).toBeGreaterThan(0);
+      const last = events[events.length - 1];
+      expect(last.hasNewBelow).toBe(true);
+      expect(last.chatId).toBe(null);
+    });
+
+    it("emits hasNewBelow=false on force scroll", () => {
+      pane.messagesDiv.scrollTop = 100;
+      pane.followBottom = false;
+      pane.hasNewBelow = true;
+      scrollToBottom(pane, { force: true });
+      const last = events[events.length - 1];
+      expect(last.hasNewBelow).toBe(false);
+    });
+
+    it("is a no-op for a pane without messagesDiv", () => {
+      expect(() => scrollToBottom({ chatId: null })).not.toThrow();
     });
   });
 });

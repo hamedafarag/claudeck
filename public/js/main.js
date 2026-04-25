@@ -20,6 +20,7 @@ import './components/telegram-modal.js';
 import './components/mcp-modal.js';
 import './components/settings-modal.js';
 import './components/add-project-modal.js';
+import './components/jump-to-latest.js';
 import './components/status-bar.js';
 
 import './core/store.js';
