@@ -2,6 +2,20 @@
 
 All notable changes to Claudeck are documented in this file.
 
+## [1.4.2] — 2026-04-25
+
+### Added
+- **Message Queue** — Sequential request execution: queue follow-up prompts while a response is streaming and they fire in order as soon as the previous turn completes. New `features/message-queue.js` with stop modal (`queue-stop-modal`) for cancelling pending items, dedicated styles, and full unit coverage.
+- **Centered welcome state** — Empty chat now opens with a centered welcome layout and an animated chatbox transition that lifts to the bottom on first send.
+- **Create folder when adding a project** — The Add Project modal can now create a new directory on disk instead of requiring one to exist. Inline `+ New folder here` row under the file list runs `mkdir` in the current browse location and auto-descends into the new folder so the project is ready to add with one click. New `POST /api/projects/create-folder` endpoint with strict name validation (no separators, `.`, `..`, length ≤ 255), EEXIST→409, EACCES/EPERM→403.
+- **Typed path input** — The Add Project modal has a path field at the top: type an absolute path or `~/subdir` and press Enter (or click Go) to jump directly, instead of clicking through breadcrumbs.
+- **Recent folders** — The last 5 folders browsed are stored in `localStorage` and shown as clickable chips in the modal for one-click re-entry.
+
+### Changed
+- **Chat rendering redesign** — Editorial aesthetic for assistant messages: refreshed typography, spacing, and message styling across `messages.css` and `formatting.js`. Includes markdown rendering bug fixes (code blocks, inline code, lists).
+- **Linear plugin moved to marketplace** — Linear is no longer shipped as a built-in plugin; it lives in the community marketplace alongside the other migrated plugins. Two built-in plugins remain: Claude Editor and Repos.
+- **Inline messages replace `alert()`** — Errors and success notices in the Add Project modal now render inline instead of blocking alerts. Adding a duplicate path shows a "Switch to it" action that selects the existing project instead of silently blocking the add.
+
 ## [1.4.1] — 2026-04-05
 
 ### Added
