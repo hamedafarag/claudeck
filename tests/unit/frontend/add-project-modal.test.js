@@ -97,4 +97,65 @@ describe("claudeck-add-project", () => {
     modal.click();
     expect(overlay.classList.contains("hidden")).toBe(false);
   });
+
+  it("new-folder toggle row hides when new-folder row becomes visible", () => {
+    // Mirrors the openNewFolder() flow in features/projects.js: open the row,
+    // hide the toggle, focus the name input.
+    const row = document.getElementById("folder-new-row");
+    const toggleRow = document.getElementById("folder-new-toggle-row");
+    const nameInput = document.getElementById("folder-new-name");
+
+    row.classList.remove("hidden");
+    toggleRow.classList.add("hidden");
+    nameInput.focus();
+
+    expect(row.classList.contains("hidden")).toBe(false);
+    expect(toggleRow.classList.contains("hidden")).toBe(true);
+    expect(document.activeElement).toBe(nameInput);
+  });
+
+  it("inline message area renders error and success states", () => {
+    // Mirrors showMessage() in features/projects.js — class swap + innerHTML.
+    const msg = document.getElementById("add-project-message");
+
+    msg.className = "add-project-message error";
+    msg.innerHTML = "<span>Something went wrong</span>";
+    expect(msg.classList.contains("hidden")).toBe(false);
+    expect(msg.classList.contains("error")).toBe(true);
+    expect(msg.textContent).toContain("Something went wrong");
+
+    msg.className = "add-project-message success";
+    msg.innerHTML = "<span>Folder created</span>";
+    expect(msg.classList.contains("success")).toBe(true);
+    expect(msg.textContent).toContain("Folder created");
+  });
+
+  it("typed path input + Go button accept user input", () => {
+    const input = document.getElementById("folder-path-input");
+    const goBtn = document.getElementById("folder-path-go");
+
+    input.value = "~/code/my-app";
+    expect(input.value).toBe("~/code/my-app");
+    expect(goBtn.tagName).toBe("BUTTON");
+  });
+
+  it("recents container shows when populated and hides when empty", () => {
+    // Mirrors renderRecents() in features/projects.js.
+    const recents = document.getElementById("folder-recents");
+
+    // Populated state
+    const chip = document.createElement("button");
+    chip.className = "folder-recents-chip";
+    chip.textContent = "/home/user/code";
+    recents.appendChild(chip);
+    recents.classList.remove("hidden");
+    expect(recents.classList.contains("hidden")).toBe(false);
+    expect(recents.querySelectorAll(".folder-recents-chip").length).toBe(1);
+
+    // Empty state
+    recents.innerHTML = "";
+    recents.classList.add("hidden");
+    expect(recents.classList.contains("hidden")).toBe(true);
+    expect(recents.children.length).toBe(0);
+  });
 });

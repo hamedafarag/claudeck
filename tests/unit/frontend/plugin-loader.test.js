@@ -41,9 +41,9 @@ describe("getEnabledPluginNames", () => {
 
 describe("setEnabledPluginNames", () => {
   it("writes to localStorage", () => {
-    mod.setEnabledPluginNames(["repos", "linear"]);
+    mod.setEnabledPluginNames(["repos", "claude-editor"]);
     const stored = JSON.parse(localStorage.getItem("claudeck-enabled-plugins"));
-    expect(stored).toEqual(["repos", "linear"]);
+    expect(stored).toEqual(["repos", "claude-editor"]);
   });
 
   it("overwrites previous value", () => {

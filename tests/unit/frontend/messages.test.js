@@ -69,6 +69,9 @@ import {
   prependOlderMessages,
   showLoadingIndicator,
   hideLoadingIndicator,
+  showWelcomeState,
+  exitWelcomeState,
+  isWelcomeStateActive,
 } from "../../../public/js/ui/messages.js";
 import { scrollToBottom } from "../../../public/js/core/utils.js";
 import { renderDiffView, renderAdditionsView } from "../../../public/js/ui/diff.js";
@@ -910,6 +913,76 @@ describe("messages", () => {
       expect(indicator.classList.contains("expanded")).toBe(true);
       indicator.click();
       expect(indicator.classList.contains("expanded")).toBe(false);
+    });
+  });
+
+  // ─── Welcome state (centered welcome + animated chatbox transition) ──────
+
+  describe("welcome state", () => {
+    let chatMain;
+
+    beforeEach(() => {
+      // Clear any chat-area-main left over from earlier tests so
+      // getChatAreaMain() in messages.js picks up the fresh one.
+      document.querySelectorAll(".chat-area-main").forEach((n) => n.remove());
+      chatMain = document.createElement("div");
+      chatMain.className = "chat-area-main";
+      const inputBar = document.createElement("div");
+      inputBar.className = "input-bar";
+      chatMain.appendChild(inputBar);
+      document.body.appendChild(chatMain);
+    });
+
+    it("showWelcomeState injects .welcome-center before the input bar and adds welcome-state class", () => {
+      showWelcomeState();
+      const welcomeEl = chatMain.querySelector(".welcome-center");
+      expect(welcomeEl).not.toBeNull();
+      expect(chatMain.classList.contains("welcome-state")).toBe(true);
+      // Inserted *before* input-bar (greeting visible above input)
+      expect(welcomeEl.nextElementSibling.classList.contains("input-bar")).toBe(true);
+      // Whaly image + greeting text rendered
+      expect(welcomeEl.querySelector("img.whaly-welcome-img")).not.toBeNull();
+      expect(welcomeEl.querySelector(".welcome-greeting").textContent.length).toBeGreaterThan(0);
+    });
+
+    it("showWelcomeState is idempotent — calling twice does not duplicate the welcome element", () => {
+      showWelcomeState();
+      showWelcomeState();
+      expect(chatMain.querySelectorAll(".welcome-center").length).toBe(1);
+    });
+
+    it("isWelcomeStateActive reflects the welcome-state class", () => {
+      expect(isWelcomeStateActive()).toBe(false);
+      showWelcomeState();
+      expect(isWelcomeStateActive()).toBe(true);
+    });
+
+    it("exitWelcomeState resolves immediately when not in welcome state", async () => {
+      await expect(exitWelcomeState()).resolves.toBeUndefined();
+    });
+
+    it("exitWelcomeState adds welcome-exit class then clears both classes after animationend", async () => {
+      showWelcomeState();
+      const welcomeEl = chatMain.querySelector(".welcome-center");
+
+      const done = exitWelcomeState();
+      // Animation in flight: welcome-exit added, welcome-state still present
+      expect(chatMain.classList.contains("welcome-exit")).toBe(true);
+      expect(chatMain.classList.contains("welcome-state")).toBe(true);
+
+      welcomeEl.dispatchEvent(new Event("animationend"));
+      await done;
+
+      expect(chatMain.classList.contains("welcome-exit")).toBe(false);
+      expect(chatMain.classList.contains("welcome-state")).toBe(false);
+    });
+
+    it("addUserMessage clears welcome-state immediately (no animation wait)", () => {
+      showWelcomeState();
+      expect(chatMain.classList.contains("welcome-state")).toBe(true);
+      addUserMessage("hi", pane);
+      expect(chatMain.classList.contains("welcome-state")).toBe(false);
+      expect(chatMain.classList.contains("welcome-exit")).toBe(false);
     });
   });
 });

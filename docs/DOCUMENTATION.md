@@ -541,10 +541,13 @@ The default landing view before selecting a project:
 - **Multi-client real-time sync** — multiple browsers/devices viewing the same session receive streamed responses simultaneously via session broadcast rooms. Any viewer can approve/deny permission requests.
 - Session persistence with message history
 - **Message pagination** — initial load capped to 30 messages; older messages lazy-loaded on scroll-up with cursor-based pagination (`?limit=N&before=ID`). Each parallel pane maintains its own pagination state independently. Loading spinner shown during fetch.
+- **Message queue (sequential execution)** — type and submit additional prompts while a turn is still streaming; each is enqueued and fired in FIFO order as soon as the previous turn completes. Pending items render as queue chips above the input with a stop button; the stop confirmation modal cancels the entire queue. Implemented in `public/js/features/message-queue.js` with `queue-stop-modal` Web Component and dedicated styles.
 - Auto-generated session titles from first message
 - Session resumption across page reloads
 - Active session persisted to `localStorage` — page refresh returns to the same session with messages auto-loaded
 - State sync on reconnect — background sessions reconciled, streaming panes reset, messages reloaded from DB, session broadcast room re-joined
+- **Centered welcome state** — empty chat opens with a centered welcome layout (`.welcome-center`); the chatbox animates to the bottom on first send via the `welcome-exit` transition.
+- **Editorial chat rendering** — refreshed typography, spacing, and inline-element styling for assistant responses; markdown renderer fixes for code blocks, inline code, and list rendering edge cases.
 
 ### 3. Per-Project System Prompts
 - Custom instructions per project (stored in folders.json)
@@ -807,7 +810,7 @@ The right side of the UI hosts a resizable tabbed panel with built-in and plugin
 - **Auto-discovery** — full-stack plugins live in `plugins/<name>/` (with `client.js`, optional `server.js`, `client.css`, `config.json`). User plugins go in `~/.claudeck/plugins/`. All discovered via `GET /api/plugins`
 - **Community marketplace** — browse, install, update, and uninstall community plugins from the [claudeck-marketplace](https://github.com/hamedafarag/claudeck-marketplace) registry via the Community tab
 - **Plugin creator skill** — install via `npx skills add https://github.com/hamedafarag/claudeck-skills`, then run `/claudeck-plugin-create <name> <description>` in Claude Code to scaffold plugins automatically
-- **Built-in plugins**: Claude Editor, Repos. Community plugins (Linear, Tasks, Event Stream, Sudoku, Tic-Tac-Toe) available via marketplace.
+- **Built-in plugins**: Claude Editor, Repos. Community plugins (Linear — moved from built-in in v1.4.2 — Tasks, Event Stream, Sudoku, Tic-Tac-Toe) available via marketplace.
 - See [TAB-SDK.md](TAB-SDK.md) for the full SDK reference (ctx API, events, state keys, CSS tokens, examples).
 
 Panel state (open/closed), active tab, and width are persisted to `localStorage`. Resizable by dragging the left edge. Toggle via header button or `Cmd+B`.
@@ -1143,7 +1146,7 @@ A built-in marketplace UI for managing tab-sdk plugins:
 - **Install flow** — downloads GitHub tarball, extracts, patches server.js imports, writes `.marketplace` marker, hot-mounts server routes via wrapper pattern
 - **Uninstall flow** — removes plugin directory, disables server route wrapper, removes from enabled list, cleans up CSS/state
 - **Security** — plugin IDs validated against `/^[a-z0-9][a-z0-9-]*$/`, tar extraction with `--no-same-owner --no-same-permissions`, HTML-escaped metadata rendering, semver-aware version comparison
-- **Built-in plugins**: Claude Editor, Repos. Community plugins (including Linear) available via marketplace.
+- **Built-in plugins**: Claude Editor, Repos. Community plugins (including Linear, which moved from built-in to marketplace in v1.4.2) available via marketplace.
 
 ### 48. Mobile Responsive Layout
 Full mobile and tablet responsiveness with two breakpoints (CSS-first approach):

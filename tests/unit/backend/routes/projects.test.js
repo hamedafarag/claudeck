@@ -706,6 +706,29 @@ describe("projects routes", () => {
       expect(mockMkdir).not.toHaveBeenCalled();
     });
 
+    it("returns 400 when name exceeds 255 characters", async () => {
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+        name: "a".repeat(256),
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Folder name is too long");
+      expect(mockMkdir).not.toHaveBeenCalled();
+    });
+
+    it("accepts names exactly 255 characters long", async () => {
+      mockStat.mockResolvedValue({ isDirectory: () => true });
+      mockMkdir.mockResolvedValue(undefined);
+
+      const longName = "a".repeat(255);
+      const res = await request(app).post("/projects/create-folder").send({
+        parent: "/home/user",
+        name: longName,
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.ok).toBe(true);
+    });
+
     it("returns 400 when parent is not a directory", async () => {
       mockStat.mockResolvedValue({ isDirectory: () => false });
 

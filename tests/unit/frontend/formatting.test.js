@@ -214,6 +214,26 @@ describe("renderMarkdown", () => {
       const hrefCount = (result.match(/href="https:\/\/example\.com"/g) || []).length;
       expect(hrefCount).toBe(1);
     });
+
+    it("does not double-wrap when link text is the same URL as the href", () => {
+      // Edge case: [https://example.com](https://example.com) — autolinker
+      // must not re-wrap the text inside the already-rendered <a>.
+      const result = renderMarkdown("[https://example.com](https://example.com)");
+      const anchorCount = (result.match(/<a\s/g) || []).length;
+      expect(anchorCount).toBe(1);
+      const hrefCount = (result.match(/href="https:\/\/example\.com"/g) || []).length;
+      expect(hrefCount).toBe(1);
+    });
+
+    it("auto-links bare URLs without touching URLs already inside markdown links", () => {
+      const result = renderMarkdown(
+        "See [docs](https://example.com/docs) and also https://example.com/raw"
+      );
+      const anchorCount = (result.match(/<a\s/g) || []).length;
+      expect(anchorCount).toBe(2);
+      expect(result).toContain('href="https://example.com/docs"');
+      expect(result).toContain('href="https://example.com/raw"');
+    });
   });
 
   describe("tables", () => {

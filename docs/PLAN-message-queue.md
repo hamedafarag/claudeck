@@ -1,5 +1,7 @@
 # Message Queue Feature — Implementation Plan
 
+> **Status:** ✅ Shipped in v1.4.2 (commit `f22f075`). This document is retained as design history; see `public/js/features/message-queue.js` for the as-built implementation.
+
 ## Context
 
 Users often want to send follow-up messages while Claude is still responding. Currently, the send button is replaced with a stop button during streaming, and typing + Enter does nothing. This feature adds a queue: messages typed during streaming are queued as chips above the textarea and auto-fire sequentially when each request completes.
