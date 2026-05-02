@@ -69,6 +69,9 @@ import {
   prependOlderMessages,
   showLoadingIndicator,
   hideLoadingIndicator,
+  showWelcomeState,
+  exitWelcomeState,
+  isWelcomeStateActive,
 } from "../../../public/js/ui/messages.js";
 import { scrollToBottom } from "../../../public/js/core/utils.js";
 import { renderDiffView, renderAdditionsView } from "../../../public/js/ui/diff.js";
@@ -144,9 +147,9 @@ describe("messages", () => {
       expect(pane.messagesDiv.children).toHaveLength(1);
     });
 
-    it("calls scrollToBottom", () => {
+    it("calls scrollToBottom with force=true (user send always pulls to bottom)", () => {
       addUserMessage("hello", pane);
-      expect(scrollToBottom).toHaveBeenCalledWith(pane);
+      expect(scrollToBottom).toHaveBeenCalledWith(pane, { force: true });
     });
 
     it("resets currentAssistantMsg to null", () => {
@@ -584,6 +587,47 @@ describe("messages", () => {
       expect(pane.messagesDiv.querySelector(".whaly-placeholder")).not.toBeNull();
     });
 
+    it("force-scrolls to bottom after rendering when pane is attached to DOM", () => {
+      // Stick-to-bottom: per-message scrollToBottom calls during render are
+      // no-ops for tall content; the final forced scroll is what lands the
+      // user on the newest message.
+      const attachedPane = createMockPane();
+      document.body.appendChild(attachedPane.messagesDiv);
+      try {
+        scrollToBottom.mockClear();
+        renderMessagesIntoPane([
+          { role: "user", content: JSON.stringify({ text: "hi" }) },
+          { role: "assistant", content: JSON.stringify({ text: "hello" }) },
+        ], attachedPane);
+        const forceCalls = scrollToBottom.mock.calls.filter(
+          (c) => c[1] && c[1].force === true
+        );
+        expect(forceCalls.length).toBeGreaterThanOrEqual(1);
+        // Last call should be the force-scroll
+        const last = scrollToBottom.mock.calls[scrollToBottom.mock.calls.length - 1];
+        expect(last[1]).toEqual({ force: true });
+      } finally {
+        attachedPane.messagesDiv.remove();
+      }
+    });
+
+    it("does NOT force-scroll when pane is detached (e.g. prependOlderMessages temp container)", () => {
+      // The default mock pane uses a detached div — the temp-pane case used by
+      // prependOlderMessages. We must not dispatch scroll-state events from here.
+      scrollToBottom.mockClear();
+      renderMessagesIntoPane([
+        { role: "user", content: JSON.stringify({ text: "hi" }) },
+      ], pane);
+      const forceCalls = scrollToBottom.mock.calls.filter(
+        (c) => c[1] && c[1].force === true
+      );
+      // The user message itself uses force=true via addUserMessage, but the
+      // *final* render-end force scroll should be skipped because the pane is detached.
+      // We assert the very last call is NOT a force-scroll on the empty pane.
+      // (One force call is allowed — from the user message render path.)
+      expect(forceCalls.length).toBeLessThanOrEqual(1);
+    });
+
     it("shows whaly placeholder for null messages", () => {
       renderMessagesIntoPane(null, pane);
       expect(pane.messagesDiv.querySelector(".whaly-placeholder")).not.toBeNull();
@@ -910,6 +954,76 @@ describe("messages", () => {
       expect(indicator.classList.contains("expanded")).toBe(true);
       indicator.click();
       expect(indicator.classList.contains("expanded")).toBe(false);
+    });
+  });
+
+  // ─── Welcome state (centered welcome + animated chatbox transition) ──────
+
+  describe("welcome state", () => {
+    let chatMain;
+
+    beforeEach(() => {
+      // Clear any chat-area-main left over from earlier tests so
+      // getChatAreaMain() in messages.js picks up the fresh one.
+      document.querySelectorAll(".chat-area-main").forEach((n) => n.remove());
+      chatMain = document.createElement("div");
+      chatMain.className = "chat-area-main";
+      const inputBar = document.createElement("div");
+      inputBar.className = "input-bar";
+      chatMain.appendChild(inputBar);
+      document.body.appendChild(chatMain);
+    });
+
+    it("showWelcomeState injects .welcome-center before the input bar and adds welcome-state class", () => {
+      showWelcomeState();
+      const welcomeEl = chatMain.querySelector(".welcome-center");
+      expect(welcomeEl).not.toBeNull();
+      expect(chatMain.classList.contains("welcome-state")).toBe(true);
+      // Inserted *before* input-bar (greeting visible above input)
+      expect(welcomeEl.nextElementSibling.classList.contains("input-bar")).toBe(true);
+      // Whaly image + greeting text rendered
+      expect(welcomeEl.querySelector("img.whaly-welcome-img")).not.toBeNull();
+      expect(welcomeEl.querySelector(".welcome-greeting").textContent.length).toBeGreaterThan(0);
+    });
+
+    it("showWelcomeState is idempotent — calling twice does not duplicate the welcome element", () => {
+      showWelcomeState();
+      showWelcomeState();
+      expect(chatMain.querySelectorAll(".welcome-center").length).toBe(1);
+    });
+
+    it("isWelcomeStateActive reflects the welcome-state class", () => {
+      expect(isWelcomeStateActive()).toBe(false);
+      showWelcomeState();
+      expect(isWelcomeStateActive()).toBe(true);
+    });
+
+    it("exitWelcomeState resolves immediately when not in welcome state", async () => {
+      await expect(exitWelcomeState()).resolves.toBeUndefined();
+    });
+
+    it("exitWelcomeState adds welcome-exit class then clears both classes after animationend", async () => {
+      showWelcomeState();
+      const welcomeEl = chatMain.querySelector(".welcome-center");
+
+      const done = exitWelcomeState();
+      // Animation in flight: welcome-exit added, welcome-state still present
+      expect(chatMain.classList.contains("welcome-exit")).toBe(true);
+      expect(chatMain.classList.contains("welcome-state")).toBe(true);
+
+      welcomeEl.dispatchEvent(new Event("animationend"));
+      await done;
+
+      expect(chatMain.classList.contains("welcome-exit")).toBe(false);
+      expect(chatMain.classList.contains("welcome-state")).toBe(false);
+    });
+
+    it("addUserMessage clears welcome-state immediately (no animation wait)", () => {
+      showWelcomeState();
+      expect(chatMain.classList.contains("welcome-state")).toBe(true);
+      addUserMessage("hi", pane);
+      expect(chatMain.classList.contains("welcome-state")).toBe(false);
+      expect(chatMain.classList.contains("welcome-exit")).toBe(false);
     });
   });
 });

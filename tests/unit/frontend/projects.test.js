@@ -45,6 +45,20 @@ vi.mock("../../../public/js/core/dom.js", () => ({
     addProjectName: { value: "", focus: vi.fn() },
     folderList: { innerHTML: "", appendChild: vi.fn() },
     folderBreadcrumb: { innerHTML: "", appendChild: vi.fn() },
+    folderPathInput: { value: "", addEventListener: vi.fn() },
+    folderPathGo: { addEventListener: vi.fn() },
+    folderRecents: {
+      innerHTML: "",
+      appendChild: vi.fn(),
+      classList: { add: vi.fn(), remove: vi.fn() },
+    },
+    folderNewToggle: { addEventListener: vi.fn() },
+    folderNewToggleRow: { classList: { add: vi.fn(), remove: vi.fn() } },
+    folderNewRow: { classList: { add: vi.fn(), remove: vi.fn() } },
+    folderNewName: { value: "", focus: vi.fn(), addEventListener: vi.fn() },
+    folderNewCreate: { addEventListener: vi.fn() },
+    folderNewCancel: { addEventListener: vi.fn() },
+    addProjectMessage: { className: "", innerHTML: "", appendChild: vi.fn() },
     sendBtn: { classList: { add: vi.fn(), remove: vi.fn() } },
     stopBtn: { classList: { add: vi.fn(), remove: vi.fn() } },
   },
@@ -68,6 +82,7 @@ vi.mock("../../../public/js/core/api.js", () => ({
     Promise.resolve({ project: { name: "test", path: "/test" } })
   ),
   deleteProject: vi.fn(() => Promise.resolve()),
+  createFolder: vi.fn(() => Promise.resolve({ ok: true, path: "/test/new" })),
 }));
 
 vi.mock("../../../public/js/ui/commands.js", () => ({

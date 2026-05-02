@@ -151,9 +151,81 @@ export async function loadProjectCommands() {
 // ── Add Project (folder browser) ────────────────────────
 let currentBrowsePath = "";
 
+const RECENTS_KEY = "claudeck-folder-recents";
+const RECENTS_MAX = 5;
+
+function loadRecents() {
+  try {
+    const raw = localStorage.getItem(RECENTS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((p) => typeof p === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function pushRecent(path) {
+  if (!path) return;
+  const existing = loadRecents().filter((p) => p !== path);
+  existing.unshift(path);
+  localStorage.setItem(RECENTS_KEY, JSON.stringify(existing.slice(0, RECENTS_MAX)));
+}
+
+function renderRecents() {
+  const recents = loadRecents();
+  $.folderRecents.innerHTML = "";
+  if (recents.length === 0) {
+    $.folderRecents.classList.add("hidden");
+    return;
+  }
+  $.folderRecents.classList.remove("hidden");
+  const label = document.createElement("span");
+  label.className = "folder-recents-label";
+  label.textContent = "Recent:";
+  $.folderRecents.appendChild(label);
+  for (const p of recents) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "folder-recent-chip";
+    chip.title = p;
+    chip.textContent = p.split(/[/\\]/).filter(Boolean).pop() || p;
+    chip.addEventListener("click", () => navigateToDir(p));
+    $.folderRecents.appendChild(chip);
+  }
+}
+
+function showMessage(text, kind = "error", action) {
+  if (!text) {
+    hideMessage();
+    return;
+  }
+  $.addProjectMessage.innerHTML = "";
+  $.addProjectMessage.className = `add-project-message add-project-message-${kind}`;
+  const span = document.createElement("span");
+  span.textContent = text;
+  $.addProjectMessage.appendChild(span);
+  if (action) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "add-project-message-action";
+    btn.textContent = action.label;
+    btn.addEventListener("click", action.onClick);
+    $.addProjectMessage.appendChild(btn);
+  }
+}
+
+function hideMessage() {
+  $.addProjectMessage.className = "add-project-message hidden";
+  $.addProjectMessage.innerHTML = "";
+}
+
 function openAddProjectModal() {
   $.addProjectModal.classList.remove("hidden");
   $.addProjectName.value = "";
+  $.folderPathInput.value = "";
+  hideMessage();
+  hideNewFolderRow();
+  renderRecents();
   navigateToDir(""); // defaults to $HOME on server
 }
 
@@ -163,6 +235,8 @@ function closeAddProjectModal() {
 
 async function navigateToDir(dir) {
   $.folderList.innerHTML = '<div class="folder-list-loading">Loading...</div>';
+  hideMessage();
+  hideNewFolderRow();
   try {
     const data = await api.browseFolders(dir || undefined);
     currentBrowsePath = data.current;
@@ -171,9 +245,82 @@ async function navigateToDir(dir) {
     // Auto-fill name from last segment
     const base = data.current.split(/[/\\]/).filter(Boolean).pop() || "";
     $.addProjectName.value = base;
+    $.folderPathInput.value = data.current;
   } catch (err) {
     $.folderList.innerHTML = `<div class="folder-list-empty">Error: ${err.message}</div>`;
   }
+}
+
+function showNewFolderRow() {
+  $.folderNewRow.classList.remove("hidden");
+  $.folderNewToggleRow.classList.add("hidden");
+  $.folderNewName.value = "";
+  $.folderNewName.focus();
+}
+
+function hideNewFolderRow() {
+  $.folderNewRow.classList.add("hidden");
+  $.folderNewToggleRow.classList.remove("hidden");
+}
+
+async function createFolderInline() {
+  const name = $.folderNewName.value.trim();
+  if (!name) {
+    $.folderNewName.focus();
+    return;
+  }
+  if (/[\/\\]/.test(name) || name === "." || name === "..") {
+    showMessage("Folder name cannot contain '/', '\\', or be '.' / '..'", "error");
+    return;
+  }
+  if (!currentBrowsePath) return;
+
+  try {
+    const result = await api.createFolder(currentBrowsePath, name);
+    hideNewFolderRow();
+    await navigateToDir(result.path);
+    showMessage(`Created "${name}". Click Add to use it as a project.`, "success");
+  } catch (err) {
+    if (err.status === 409) {
+      showMessage(`"${name}" already exists here.`, "error", {
+        label: "Open it",
+        onClick: async () => {
+          const target = currentBrowsePath.replace(/\/$/, "") + "/" + name;
+          hideNewFolderRow();
+          await navigateToDir(target);
+        },
+      });
+    } else {
+      showMessage(err.message || "Failed to create folder", "error");
+    }
+  }
+}
+
+async function goToTypedPath() {
+  const raw = $.folderPathInput.value.trim();
+  if (!raw) return;
+  // Expand leading ~ to $HOME on the server side — client just passes it along;
+  // the server resolves. But browse route uses resolve() which does not expand ~.
+  // So expand here against a best-effort guess: leave ~ as-is and let the user
+  // type absolute paths, OR expand client-side using a hardcoded "~" marker.
+  // Simpler: if the user types "~", ask the server to browse default (homedir)
+  // and then append the rest.
+  let target = raw;
+  if (raw === "~") {
+    await navigateToDir(""); // defaults to $HOME on server
+    return;
+  }
+  if (raw.startsWith("~/")) {
+    // Browse home first to learn its absolute path, then descend.
+    try {
+      const home = await api.browseFolders(undefined);
+      target = home.current.replace(/\/$/, "") + "/" + raw.slice(2);
+    } catch {
+      showMessage("Could not resolve ~", "error");
+      return;
+    }
+  }
+  await navigateToDir(target);
 }
 
 function renderBreadcrumb(pathStr) {
@@ -237,18 +384,30 @@ function renderFolderList(data) {
   }
 }
 
+function selectExistingProject(path) {
+  if (![...$.projectSelect.options].some((o) => o.value === path)) return false;
+  $.projectSelect.value = path;
+  $.projectSelect.dispatchEvent(new Event("change"));
+  closeAddProjectModal();
+  return true;
+}
+
 async function confirmAddProject() {
   const name = $.addProjectName.value.trim();
   if (!name) {
+    showMessage("Enter a project name.", "error");
     $.addProjectName.focus();
     return;
   }
   if (!currentBrowsePath) return;
 
-  // Check for duplicate in dropdown
+  // Check for duplicate in dropdown — offer to switch instead of blocking.
   const existing = [...$.projectSelect.options].find((o) => o.value === currentBrowsePath);
   if (existing) {
-    alert("This project path is already added.");
+    showMessage("This folder is already added as a project.", "error", {
+      label: "Switch to it",
+      onClick: () => selectExistingProject(currentBrowsePath),
+    });
     return;
   }
 
@@ -268,6 +427,7 @@ async function confirmAddProject() {
     projects.push({ name: project.name, path: project.path });
 
     localStorage.setItem("claudeck-cwd", project.path);
+    pushRecent(project.path);
     updateSystemPromptIndicator();
     updateHeaderProjectName();
     updateSessionControls();
@@ -277,7 +437,7 @@ async function confirmAddProject() {
 
     closeAddProjectModal();
   } catch (err) {
-    alert("Failed to add project: " + err.message);
+    showMessage("Failed to add project: " + err.message, "error");
   }
 }
 
@@ -330,6 +490,28 @@ $.addProjectClose.addEventListener("click", closeAddProjectModal);
 $.addProjectConfirm.addEventListener("click", confirmAddProject);
 $.addProjectModal.addEventListener("click", (e) => {
   if (e.target === $.addProjectModal) closeAddProjectModal();
+});
+
+// Typed path navigation
+$.folderPathGo.addEventListener("click", goToTypedPath);
+$.folderPathInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    goToTypedPath();
+  }
+});
+
+// New folder inline row
+$.folderNewToggle.addEventListener("click", showNewFolderRow);
+$.folderNewCancel.addEventListener("click", hideNewFolderRow);
+$.folderNewCreate.addEventListener("click", createFolderInline);
+$.folderNewName.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    createFolderInline();
+  } else if (e.key === "Escape") {
+    hideNewFolderRow();
+  }
 });
 
 // System prompt modal event listeners

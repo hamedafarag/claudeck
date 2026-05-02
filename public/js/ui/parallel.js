@@ -4,6 +4,26 @@ import { getState, setState } from '../core/store.js';
 import { CHAT_IDS } from '../core/constants.js';
 import { handleAutocompleteKeydown, handleSlashAutocomplete } from './commands.js';
 import { handleHistoryKeydown } from '../features/input-history.js';
+import { isNearBottom } from '../core/utils.js';
+
+// Wire stick-to-bottom tracking onto a pane. Updates pane.followBottom as the
+// user scrolls so scrollToBottom() knows whether to yank them or leave them be.
+function attachScrollTracking(pane) {
+  pane.followBottom = true;
+  pane.hasNewBelow = false;
+  const el = pane.messagesDiv;
+  if (!el || !el.addEventListener) return;
+  el.addEventListener("scroll", () => {
+    const atBottom = isNearBottom(el);
+    pane.followBottom = atBottom;
+    if (atBottom && pane.hasNewBelow) {
+      pane.hasNewBelow = false;
+      window.dispatchEvent(new CustomEvent("claudeck:scroll-state", {
+        detail: { chatId: pane.chatId, hasNewBelow: false },
+      }));
+    }
+  }, { passive: true });
+}
 
 // Panes map — chatId -> pane state object
 export const panes = new Map();
@@ -15,7 +35,7 @@ export function getPane(chatId) {
 
 export function initSinglePane() {
   panes.clear();
-  panes.set(null, {
+  const pane = {
     chatId: null,
     messagesDiv: $.messagesDiv,
     messageInput: $.messageInput,
@@ -25,7 +45,12 @@ export function initSinglePane() {
     currentAssistantMsg: null,
     autocompleteEl: document.getElementById("slash-autocomplete"),
     _autocompleteIndex: -1,
-  });
+    _messageQueue: [],
+    _queuePaused: false,
+    _queuePauseReason: null,
+  };
+  attachScrollTracking(pane);
+  panes.set(null, pane);
 }
 
 // Initialize on load
@@ -88,7 +113,12 @@ export function createChatPane(chatId, index) {
     statusEl: header.querySelector(".chat-pane-status"),
     autocompleteEl: paneAutocomplete,
     _autocompleteIndex: -1,
+    _messageQueue: [],
+    _queuePaused: false,
+    _queuePauseReason: null,
   };
+
+  attachScrollTracking(state);
 
   paneSendBtn.addEventListener("click", () => sendMessage(state));
   paneStopBtn.addEventListener("click", () => stopGeneration(state));

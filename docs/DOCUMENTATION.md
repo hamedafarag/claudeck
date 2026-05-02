@@ -65,7 +65,7 @@ browser ──────── WebSocket ──────── server.js �
    │   │   ├── dom.js (DOM refs)      ├── db.js (adapter proxy → db/sqlite.js)
    │   │   ├── constants.js           ├── config/ (default configs, copied to ~/.claudeck/)
    │   │   ├── utils.js               ├── plugins/ (full-stack plugins)
-   │   │   └── plugin-loader.js       │   ├── linear/ (client.js, server.js, config.json)
+   │   │   └── plugin-loader.js       │   ├── repos/ (client.js, server.js)
    │   ├── components/ (Web Components) │   ├── repos/ (client.js, server.js)
    │   ├── ui/   (shared UI modules)  │   ├── claude-editor/ (client.js, client.css)
    │   ├── features/ (chat, voice, welcome, tour) │   └── (community plugins via marketplace)
@@ -304,6 +304,7 @@ Migrations run automatically on startup (ADD COLUMN with try/catch).
 | ------ | ----------------------------- | -------------------------------------------- |
 | GET    | /api/projects                 | List projects from folders.json              |
 | POST   | /api/projects                 | Add new project (name + path, validates dir exists, 409 on duplicate) |
+| POST   | /api/projects/create-folder   | Create a new directory on disk (`parent` + `name`, 409 if exists, 403 on EACCES/EPERM) |
 | DELETE | /api/projects                 | Remove project by path (entry only, not files)|
 | GET    | /api/projects/browse          | Browse server directories (defaults to $HOME, skips hidden dirs) |
 | PUT    | /api/projects/system-prompt   | Save per-project system prompt               |
@@ -397,14 +398,6 @@ All endpoints except `GET /config` and `PUT /config` are gated behind a valid Sk
 | DELETE | /api/mcp/servers/:name  | Remove MCP server                      |
 
 All MCP endpoints accept an optional `?project=<path>` query parameter. Without it, they operate on `~/.claude/settings.json` (global). With it, they operate on `<project>/.claude/settings.json` (project-scoped).
-
-### Linear Integration
-| Method | Path                              | Description                                      |
-| ------ | --------------------------------- | ------------------------------------------------ |
-| GET    | /api/linear/issues                | List assigned open issues for the authenticated user |
-| GET    | /api/linear/teams                 | List Linear teams                                |
-| GET    | /api/linear/teams/:teamId/states  | List workflow states for a team                  |
-| POST   | /api/linear/issues                | Create a new issue (title, teamId, description, stateId) |
 
 ### Tips Feed
 | Method | Path                 | Description                              |
@@ -548,10 +541,14 @@ The default landing view before selecting a project:
 - **Multi-client real-time sync** — multiple browsers/devices viewing the same session receive streamed responses simultaneously via session broadcast rooms. Any viewer can approve/deny permission requests.
 - Session persistence with message history
 - **Message pagination** — initial load capped to 30 messages; older messages lazy-loaded on scroll-up with cursor-based pagination (`?limit=N&before=ID`). Each parallel pane maintains its own pagination state independently. Loading spinner shown during fetch.
+- **Message queue (sequential execution)** — type and submit additional prompts while a turn is still streaming; each is enqueued and fired in FIFO order as soon as the previous turn completes. Pending items render as queue chips above the input with a stop button; the stop confirmation modal cancels the entire queue. Implemented in `public/js/features/message-queue.js` with `queue-stop-modal` Web Component and dedicated styles.
 - Auto-generated session titles from first message
 - Session resumption across page reloads
 - Active session persisted to `localStorage` — page refresh returns to the same session with messages auto-loaded
 - State sync on reconnect — background sessions reconciled, streaming panes reset, messages reloaded from DB, session broadcast room re-joined
+- **Centered welcome state** — empty chat opens with a centered welcome layout (`.welcome-center`); the chatbox animates to the bottom on first send via the `welcome-exit` transition.
+- **Editorial chat rendering** — refreshed typography, spacing, and inline-element styling for assistant responses; markdown renderer fixes for code blocks, inline code, and list rendering edge cases.
+- **Stick-to-bottom scroll** — auto-scroll only fires when the user is already near the bottom. If they've scrolled up to read older messages, new streaming content does not yank them back; instead a "↓ New messages" pill (`claudeck-jump-to-latest`) appears and one click jumps to the latest. User-sent messages and session loads always force-scroll. Per-pane state (`pane.followBottom`, `pane.hasNewBelow`) is tracked via a scroll listener wired in `parallel.js`.
 
 ### 3. Per-Project System Prompts
 - Custom instructions per project (stored in folders.json)
@@ -567,11 +564,16 @@ The default landing view before selecting a project:
 - Clickable breadcrumb path segments for quick navigation up
 - Directory list with parent directory (..) navigation
 - Hidden directories (`.git`, `.cache`, etc.) are excluded from listing
+- Typed path input — jump to an absolute path or `~/subdir` via Enter or the Go button; `~` expansion resolved client-side against `GET /api/projects/browse`
+- Recents — the last 5 browsed paths are stored in `localStorage` (`claudeck-folder-recents`) and rendered as chips for one-click navigation
+- Create folder inline — `+ New folder here` row calls `POST /api/projects/create-folder`, auto-descends into the new directory on success, maps EEXIST → 409 with "Open it" action, EACCES/EPERM → 403
+- Folder-name validation — client and server both reject empty, `.`, `..`, or names containing `/` / `\`
 - Project name auto-populated from the selected folder's basename
-- Duplicate path detection (client + server side, 409 response)
-- Path validation — server verifies the directory exists via `stat()`
-- New project immediately appears in the dropdown and is auto-selected
-- Security: resolved paths validated, no traversal beyond filesystem root
+- Duplicate path detection — inline message with a "Switch to it" action that selects the existing project instead of blocking
+- Inline error / success messages replace `alert()` for all modal feedback
+- Path validation — server verifies the directory exists via `stat()` before adding
+- New project immediately appears in the dropdown, is auto-selected, and is pushed to recents
+- Security: resolved paths validated, no traversal beyond filesystem root; mkdir target re-validated with `dirname()` after resolve to defeat crafted names
 
 ### 5. Tool Execution Indicators
 - Spinning loader on tool indicators while executing (e.g. Bash, Read, Grep)
@@ -791,21 +793,11 @@ Background session behavior:
 
 The guard dialog intercepts session clicks, project switches, and the New Session button.
 
-### 25. Linear Integration
-Side panel for viewing and creating Linear issues directly from the app:
-- **Tasks panel** — top half of the Tasks tab; shows assigned open issues with priority, state, labels, due date
-- **Create issue** — modal with title, description, team selector, and workflow state (loaded dynamically per team)
-- **Auto-assign** — new issues auto-assigned via assignee email in Linear settings
-- 60-second client-side cache with manual refresh
-- Panel state (open/closed) persisted to `localStorage`
-- Configure via Linear tab in the right panel (API key, assignee email, enable toggle)
-
-### 26. Tabbed Right Panel (with Tab SDK)
+### 25. Tabbed Right Panel (with Tab SDK)
 The right side of the UI hosts a resizable tabbed panel with built-in and plugin tabs:
 - **Files** — file explorer
 - **Git** — git integration
 - **Repos** — repository management (built-in plugin)
-- **Linear** — issue tracking (built-in plugin)
 - **Claude Editor** — CLAUDE.md editor (built-in plugin)
 - **"+" button** — opens Plugin Marketplace (Installed tab for enable/disable/reorder, Community tab for browse/install/update)
 
@@ -819,7 +811,7 @@ The right side of the UI hosts a resizable tabbed panel with built-in and plugin
 - **Auto-discovery** — full-stack plugins live in `plugins/<name>/` (with `client.js`, optional `server.js`, `client.css`, `config.json`). User plugins go in `~/.claudeck/plugins/`. All discovered via `GET /api/plugins`
 - **Community marketplace** — browse, install, update, and uninstall community plugins from the [claudeck-marketplace](https://github.com/hamedafarag/claudeck-marketplace) registry via the Community tab
 - **Plugin creator skill** — install via `npx skills add https://github.com/hamedafarag/claudeck-skills`, then run `/claudeck-plugin-create <name> <description>` in Claude Code to scaffold plugins automatically
-- **Built-in plugins**: Claude Editor, Linear, Repos. Community plugins (Tasks, Event Stream, Sudoku, Tic-Tac-Toe) available via marketplace.
+- **Built-in plugins**: Claude Editor, Repos. Community plugins (Linear — moved from built-in in v1.4.2 — Tasks, Event Stream, Sudoku, Tic-Tac-Toe) available via marketplace.
 - See [TAB-SDK.md](TAB-SDK.md) for the full SDK reference (ctx API, events, state keys, CSS tokens, examples).
 
 Panel state (open/closed), active tab, and width are persisted to `localStorage`. Resizable by dragging the left edge. Toggle via header button or `Cmd+B`.
@@ -1120,7 +1112,7 @@ Dedicated left sidebar panel for all agent-related features:
 
 ### 45. Local Todo List
 A persistent todo list in the bottom half of the Tasks tab, stored in SQLite:
-- **Split layout** — Tasks tab is split vertically: Linear issues on top, Todo list on bottom
+- **Split layout** — Tasks tab is split vertically with a draggable divider
 - **Draggable divider** — 6px drag handle between sections to adjust the split ratio; ratio persisted to `localStorage`
 - **Add todos** — click "+" button, type in the input bar, press Enter
 - **Toggle done** — checkbox marks items as done (strikethrough + dimmed)
@@ -1155,7 +1147,7 @@ A built-in marketplace UI for managing tab-sdk plugins:
 - **Install flow** — downloads GitHub tarball, extracts, patches server.js imports, writes `.marketplace` marker, hot-mounts server routes via wrapper pattern
 - **Uninstall flow** — removes plugin directory, disables server route wrapper, removes from enabled list, cleans up CSS/state
 - **Security** — plugin IDs validated against `/^[a-z0-9][a-z0-9-]*$/`, tar extraction with `--no-same-owner --no-same-permissions`, HTML-escaped metadata rendering, semver-aware version comparison
-- **Built-in plugins**: Claude Editor, Linear, Repos. Community plugins available via marketplace.
+- **Built-in plugins**: Claude Editor, Repos. Community plugins (including Linear, which moved from built-in to marketplace in v1.4.2) available via marketplace.
 
 ### 48. Mobile Responsive Layout
 Full mobile and tablet responsiveness with two breakpoints (CSS-first approach):
@@ -1513,7 +1505,6 @@ Claudeck/
 │       ├── files.js       File listing + content + tree + search
 │       ├── workflows.js   Workflow listing
 │       ├── exec.js        Shell command execution
-│       ├── linear.js      Linear API proxy (issues, teams, states)
 │       ├── mcp.js         MCP server CRUD (global + per-project)
 │       ├── repos.js       Repos CRUD (groups + repos)
 │       ├── notifications.js Push subscriptions + notification bell API (history, read, create)
@@ -1568,12 +1559,10 @@ Claudeck/
         ├── features/      chat, sessions, projects, input-history, home, welcome, tour, attachments, voice-input, easter-egg, etc.
         └── panels/        assistant-bot, tips-feed, dev-docs, file-explorer, git-panel, mcp-manager, skills-manager
 plugins/                   Full-stack plugins (client.js, server.js, config.json)
-    ├── linear/            Issues + settings with server-side API routes
     ├── repos/             Repository management with server-side routes
     ├── claude-editor/     CLAUDE.md editor (client-only)
-    ├── linear/            Linear issue tracking (full-stack)
     └── repos/             Repository management (full-stack)
-    # Additional plugins available via community marketplace
+    # Additional plugins (Linear, Tasks, etc.) available via community marketplace
 ```
 
 ---
