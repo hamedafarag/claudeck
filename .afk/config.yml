@@ -12,5 +12,5 @@ paths:
   ignore:  ["package-lock.json","coverage/**","**/*.sqlite","**/*.db"]
 
 limits: { maxFilesChanged: 10, maxDiffLines: 600, maxCost: 3.00, maxIterations: 10, timeoutMinutes: 30 }
-model:  { default: anthropic/claude-sonnet-5 }
+model:  { default: moonshotai/kimi-k2.5 }
 pr:     { labels: ["afk"] }
