@@ -1,0 +1,16 @@
+version: 1
+image: node:22
+
+commands:
+  install: npm ci --ignore-scripts && npm rebuild better-sqlite3
+  test: npm test          # vitest run — 2,500+ unit tests, no secrets
+  start: npm start        # node server.js (:9009)
+
+paths:
+  allowed: ["server/**","public/**","plugins/**","db/**","tests/**","docs/**","cli.js","server.js","db.js","README.md","CHANGELOG.md"]
+  blocked: ["package.json","package-lock.json",".github/**","config/**",".claude/**",".agents/**"]
+  ignore:  ["package-lock.json","coverage/**","**/*.sqlite","**/*.db"]
+
+limits: { maxFilesChanged: 10, maxDiffLines: 600, maxCost: 3.00, maxIterations: 10, timeoutMinutes: 30 }
+model:  { default: anthropic/claude-sonnet-5 }
+pr:     { labels: ["afk"] }
