@@ -15,7 +15,7 @@ export function setApp(app) { _app = app; }
 const mountedPluginRouters = new Map();
 
 // ── Config ──────────────────────────────────────────────────
-const MARKETPLACE_REPO = "hamedafarag/claudeck-marketplace";
+const MARKETPLACE_REPO = "hamed-farag/claudeck-marketplace";
 const MARKETPLACE_BRANCH = "main";
 const MARKETPLACE_FILE = "marketplace.json";
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes

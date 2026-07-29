@@ -178,7 +178,7 @@ The plugin appears in the marketplace on next page load. No server restart neede
 Install the Claudeck plugin creator skill and let Claude Code scaffold plugins for you:
 
 ```bash
-npx skills add https://github.com/hamedafarag/claudeck-skills
+npx skills add https://github.com/hamed-farag/claudeck-skills
 ```
 
 Then in Claude Code, run:

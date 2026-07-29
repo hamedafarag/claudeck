@@ -2,7 +2,7 @@
 
 A browser-based UI for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) — chat, run workflows, manage MCP servers, track costs, and orchestrate autonomous agents from a local web interface. Installable as a PWA. Cross-platform (macOS, Linux, Windows).
 
-- **GitHub**: [github.com/hamedafarag/claudeck](https://github.com/hamedafarag/claudeck)
+- **GitHub**: [github.com/hamed-farag/claudeck](https://github.com/hamed-farag/claudeck)
 - **npm**: [npmjs.com/package/claudeck](https://www.npmjs.com/package/claudeck)
 
 ## Quick Start
@@ -22,7 +22,7 @@ npm install -g claudeck
 claudeck
 
 # Or clone and run from source
-git clone https://github.com/hamedafarag/claudeck.git
+git clone https://github.com/hamed-farag/claudeck.git
 cd claudeck
 npm install
 npm start
@@ -809,8 +809,8 @@ The right side of the UI hosts a resizable tabbed panel with built-in and plugin
 - **Lazy initialization** — `lazy: true` defers `init()` until the tab is first opened
 - **Positional insert** — `position` option to control tab order
 - **Auto-discovery** — full-stack plugins live in `plugins/<name>/` (with `client.js`, optional `server.js`, `client.css`, `config.json`). User plugins go in `~/.claudeck/plugins/`. All discovered via `GET /api/plugins`
-- **Community marketplace** — browse, install, update, and uninstall community plugins from the [claudeck-marketplace](https://github.com/hamedafarag/claudeck-marketplace) registry via the Community tab
-- **Plugin creator skill** — install via `npx skills add https://github.com/hamedafarag/claudeck-skills`, then run `/claudeck-plugin-create <name> <description>` in Claude Code to scaffold plugins automatically
+- **Community marketplace** — browse, install, update, and uninstall community plugins from the [claudeck-marketplace](https://github.com/hamed-farag/claudeck-marketplace) registry via the Community tab
+- **Plugin creator skill** — install via `npx skills add https://github.com/hamed-farag/claudeck-skills`, then run `/claudeck-plugin-create <name> <description>` in Claude Code to scaffold plugins automatically
 - **Built-in plugins**: Claude Editor, Repos. Community plugins (Linear — moved from built-in in v1.4.2 — Tasks, Event Stream, Sudoku, Tic-Tac-Toe) available via marketplace.
 - See [TAB-SDK.md](TAB-SDK.md) for the full SDK reference (ctx API, events, state keys, CSS tokens, examples).
 
@@ -1142,7 +1142,7 @@ A 24px footer bar at the bottom of the page showing key information at a glance:
 A built-in marketplace UI for managing tab-sdk plugins:
 - **Auto-discovery** — server scans built-in plugins (`plugins/`) and user plugins (`~/.claudeck/plugins/`), merges results with `source: "builtin"` or `source: "user"` field. Community-installed plugins are tagged via `.marketplace` metadata file.
 - **Installed tab** — enable/disable toggle, drag-to-reorder, community badge on marketplace-installed plugins, apply/cancel
-- **Community tab** — browse, install, update, and uninstall plugins from the [claudeck-marketplace](https://github.com/hamedafarag/claudeck-marketplace) registry. Built-in plugins show "Built-in" label. Server plugins prompt a confirmation dialog. Auto-enables and loads plugins after install.
+- **Community tab** — browse, install, update, and uninstall plugins from the [claudeck-marketplace](https://github.com/hamed-farag/claudeck-marketplace) registry. Built-in plugins show "Built-in" label. Server plugins prompt a confirmation dialog. Auto-enables and loads plugins after install.
 - **Registry proxy** — `GET /api/marketplace` fetches `marketplace.json` from GitHub with 5-minute cache, enriches with `isBuiltin`, `installed`, `installedVersion`, `updateAvailable` fields
 - **Install flow** — downloads GitHub tarball, extracts, patches server.js imports, writes `.marketplace` marker, hot-mounts server routes via wrapper pattern
 - **Uninstall flow** — removes plugin directory, disables server route wrapper, removes from enabled list, cleans up CSS/state

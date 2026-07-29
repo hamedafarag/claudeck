@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/claudeck"><img src="https://img.shields.io/npm/v/claudeck?color=cb3837&label=npm" alt="npm version" /></a>
-  <a href="https://github.com/hamedafarag/claudeck/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/claudeck?color=blue" alt="license" /></a>
+  <a href="https://github.com/hamed-farag/claudeck/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/claudeck?color=blue" alt="license" /></a>
   <img src="https://img.shields.io/node/v/claudeck?color=339933" alt="node version" />
   <img src="https://img.shields.io/badge/dependencies-6-brightgreen" alt="dependencies" />
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey" alt="platform" />
@@ -258,14 +258,14 @@ Claudeck includes 2 built-in plugins, a community marketplace, and supports user
 | **Claude Editor** | Edit CLAUDE.md project instructions in-app |
 | **Repos** | Repository management with tree view |
 
-**Community Marketplace** — browse, install, and update community plugins directly from the Plugin Marketplace tab. Plugins like Linear (moved from built-in in v1.4.2), Tasks, Event Stream, Sudoku, and Tic-Tac-Toe are available from the [marketplace](https://github.com/hamedafarag/claudeck-marketplace).
+**Community Marketplace** — browse, install, and update community plugins directly from the Plugin Marketplace tab. Plugins like Linear (moved from built-in in v1.4.2), Tasks, Event Stream, Sudoku, and Tic-Tac-Toe are available from the [marketplace](https://github.com/hamed-farag/claudeck-marketplace).
 
 **Create your own** — drop files in `~/.claudeck/plugins/<name>/` (persists across upgrades) with `client.js` and optionally `server.js`, `client.css`, `config.json`. No fork needed. See [CONFIGURATION.md](docs/CONFIGURATION.md#user-plugins) for details.
 
 **Scaffold with Claude Code** — install the plugin creator skill and let Claude build plugins for you:
 
 ```bash
-npx skills add https://github.com/hamedafarag/claudeck-skills
+npx skills add https://github.com/hamed-farag/claudeck-skills
 # Then in Claude Code:
 /claudeck-plugin-create my-widget A dashboard showing system metrics
 ```
@@ -337,7 +337,7 @@ The `test:perf` suite measures WebSocket relay performance with real TCP connect
 Contributions are welcome! Fork the repo, make your changes, and open a PR.
 
 ```bash
-git clone https://github.com/hamedafarag/claudeck.git
+git clone https://github.com/hamed-farag/claudeck.git
 cd claudeck
 npm install
 npm start
@@ -355,5 +355,5 @@ See [DOCUMENTATION.md](docs/DOCUMENTATION.md) for architecture details and [CONF
 ---
 
 <p align="center">
-  <sub>Built with Whaly by <a href="https://github.com/hamedafarag">Hamed Farag</a></sub>
+  <sub>Built with Whaly by <a href="https://github.com/hamed-farag">Hamed Farag</a></sub>
 </p>

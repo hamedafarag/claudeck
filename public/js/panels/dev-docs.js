@@ -301,7 +301,7 @@ registerDocSection({
       <li>Import paths: use absolute paths (e.g. <code>/js/ui/tab-sdk.js</code>)</li>
     </ul>
 
-    <div class="callout">When in doubt, look at <code>plugins/claude-editor/</code> or <code>plugins/repos/</code> as reference implementations. For full-stack plugins with server routes, see the <a href="https://github.com/hamedafarag/claudeck-marketplace" target="_blank">marketplace repo</a> (e.g. the Linear plugin).</div>
+    <div class="callout">When in doubt, look at <code>plugins/claude-editor/</code> or <code>plugins/repos/</code> as reference implementations. For full-stack plugins with server routes, see the <a href="https://github.com/hamed-farag/claudeck-marketplace" target="_blank">marketplace repo</a> (e.g. the Linear plugin).</div>
   `,
 });
 
@@ -367,7 +367,7 @@ export default router;</code></pre>
 
     <h3>Scaffolding Plugins with Claude Code</h3>
     <p>Install the Claudeck plugin creator skill, then let Claude Code scaffold plugins for you:</p>
-    <pre><code>npx skills add https://github.com/hamedafarag/claudeck-skills</code></pre>
+    <pre><code>npx skills add https://github.com/hamed-farag/claudeck-skills</code></pre>
     <p>Then in Claude Code, run:</p>
     <pre><code>/claudeck-plugin-create my-plugin A tab that shows GitHub notifications</code></pre>
     <p>Claude will generate the full plugin files in <code>~/.claudeck/plugins/</code> based on your description. Examples:</p>
@@ -390,10 +390,10 @@ registerDocSection({
 
     <h3>GitHub</h3>
     <ul>
-      <li><a href="https://github.com/hamedafarag/claudeck" target="_blank" style="color:var(--accent)">github.com/hamedafarag/claudeck</a> — Source code, issues, and discussions</li>
-      <li><a href="https://github.com/hamedafarag/claudeck/issues" target="_blank" style="color:var(--accent)">Issues</a> — Report bugs or request features</li>
-      <li><a href="https://github.com/hamedafarag/claudeck/blob/main/docs/DOCUMENTATION.md" target="_blank" style="color:var(--accent)">Full Documentation</a> — Complete feature docs and API reference</li>
-      <li><a href="https://github.com/hamedafarag/claudeck/blob/main/docs/CONFIGURATION.md" target="_blank" style="color:var(--accent)">Configuration Guide</a> — User data directory, config files, plugin system</li>
+      <li><a href="https://github.com/hamed-farag/claudeck" target="_blank" style="color:var(--accent)">github.com/hamed-farag/claudeck</a> — Source code, issues, and discussions</li>
+      <li><a href="https://github.com/hamed-farag/claudeck/issues" target="_blank" style="color:var(--accent)">Issues</a> — Report bugs or request features</li>
+      <li><a href="https://github.com/hamed-farag/claudeck/blob/main/docs/DOCUMENTATION.md" target="_blank" style="color:var(--accent)">Full Documentation</a> — Complete feature docs and API reference</li>
+      <li><a href="https://github.com/hamed-farag/claudeck/blob/main/docs/CONFIGURATION.md" target="_blank" style="color:var(--accent)">Configuration Guide</a> — User data directory, config files, plugin system</li>
     </ul>
 
     <h3>npm</h3>
@@ -403,9 +403,9 @@ registerDocSection({
 
     <h3>Claude Code Skills</h3>
     <ul>
-      <li><a href="https://github.com/hamedafarag/claudeck-skills" target="_blank" style="color:var(--accent)">github.com/hamedafarag/claudeck-skills</a> — Plugin creator skill for Claude Code</li>
+      <li><a href="https://github.com/hamed-farag/claudeck-skills" target="_blank" style="color:var(--accent)">github.com/hamed-farag/claudeck-skills</a> — Plugin creator skill for Claude Code</li>
     </ul>
-    <pre><code>npx skills add https://github.com/hamedafarag/claudeck-skills</code></pre>
+    <pre><code>npx skills add https://github.com/hamed-farag/claudeck-skills</code></pre>
 
     <h3>Quick Reference</h3>
     <table class="param-table">

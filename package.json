@@ -32,10 +32,10 @@
     "pwa",
     "developer-tools"
   ],
-  "homepage": "https://github.com/hamedafarag/claudeck",
+  "homepage": "https://github.com/hamed-farag/claudeck",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hamedafarag/claudeck"
+    "url": "https://github.com/hamed-farag/claudeck"
   },
   "license": "MIT",
   "author": "Hamed Farag",

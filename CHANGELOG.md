@@ -22,7 +22,7 @@ All notable changes to Claudeck are documented in this file.
 ## [1.4.1] — 2026-04-05
 
 ### Added
-- **Plugin Marketplace** — Community tab in Plugin Marketplace to browse, install, update, and uninstall plugins from the [claudeck-marketplace](https://github.com/hamedafarag/claudeck-marketplace) registry. Features server-side caching, built-in plugin detection, server plugin warnings, and auto-enable on install.
+- **Plugin Marketplace** — Community tab in Plugin Marketplace to browse, install, update, and uninstall plugins from the [claudeck-marketplace](https://github.com/hamed-farag/claudeck-marketplace) registry. Features server-side caching, built-in plugin detection, server plugin warnings, and auto-enable on install.
 - **Plugin Manifests** — All built-in plugins now include `manifest.json` with standardized metadata (id, name, version, description, author, icon, hasServer). Plugin metadata is read from manifests at runtime instead of hardcoded.
 - **Marketplace API** — New server routes: `GET /api/marketplace` (cached registry proxy), `POST /api/marketplace/install` (download + extract + hot-mount), `POST /api/marketplace/uninstall` (cleanup + route disable), `GET /api/marketplace/installed`.
 - **Tab SDK Enhancements** — `ctx.on()` and `ctx.onState()` now return unsubscribe functions; added `ctx.off()` for named removal. All subscriptions auto-cleaned on tab destroy via `ctx.dispose()`. Lifecycle hooks (`onActivate`, `onDeactivate`, `onDestroy`) now receive `ctx`. New: `ctx.pluginId`, `ctx.getTheme()`, `ctx.storage` (namespaced localStorage), `ctx.toast()` (temporary notifications). Core `events.js` and `store.js` modules now export `off()`.

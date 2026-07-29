@@ -712,7 +712,7 @@ function openMarketplace() {
       tabContent.innerHTML = `
         <div class="marketplace-empty">
           No community plugins available yet.<br>
-          <a href="https://github.com/hamedafarag/claudeck-marketplace" target="_blank" rel="noopener">
+          <a href="https://github.com/hamed-farag/claudeck-marketplace" target="_blank" rel="noopener">
             Submit your plugin →
           </a>
         </div>
